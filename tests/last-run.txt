@@ -1,0 +1,174 @@
+Automated tests — last run: 7 December 2026
+
+Command: node run-tests.js
+Result: 44 passed, 0 failed (exit code 0)
+
+
+[1] Workflow structure
+  PASS  workflow loads as JSON with 95 nodes
+  PASS  workflow is active
+  PASS  no duplicate node names
+  PASS  no duplicate node ids
+  PASS  every Code node compiles (new Function)
+
+[2] Connections
+  PASS  all connection targets exist
+  PASS  Switch1 has 33 outputs (32 rules + fallback)
+  PASS  old calendar My-booking nodes are disconnected from Switch1
+
+[3] Secrets — the file must be safe to upload to a public repo
+  PASS  no Telegram bot token in the file
+  PASS  no Google API key in the file
+  PASS  token placeholder appears exactly 12 times
+
+[4] Switch1 routing (32 rules)
+  PASS  Switch1 has 32 rules
+  PASS  fallback is the extra output, not a rule
+  PASS  menu:book, menu:my and menu:followup rules exist
+  PASS  phone-prefix rules exist for 010/011/012/015 (Western digits)
+  PASS  phone-prefix rules exist for Arabic digits
+  PASS  plain-text menu rules exist (القايمة / القائمة / menu)
+  PASS  plain-text booking rules exist (احجز / حجز) and حجوزاتي comes before حجز
+  PASS  every menu/book rule routes to Set chat_id for start, حجوزاتي to Get my bookings
+
+[5] Sheet mappings and Always Output Data
+  PASS  Get row(s) in sheet1 has alwaysOutputData=true (empty-sheet silence fix)
+  PASS  Get my bookings has alwaysOutputData=true
+  PASS  Append row writes visit-type, price and followup-for
+  PASS  Update row in sheet7 writes visit_type=new and followup_for empty
+  PASS  Set follow-up state writes visit_type=followup
+  PASS  slot-taken message (HTTP Request5) has both buttons: menu:book and menu:my
+
+[6] JS6 details parser (T4, T5, T7)
+  PASS  T7 plain Western-digits message parses (valid, phone 01065634112)
+  PASS  T4 plain Arabic-digits message parses (phone converted to 01065634112)
+  PASS  T5 age 150 is invalid
+  PASS  T5 two-word name is invalid
+  PASS  no pending booking returns no_pending=true instead of going silent
+
+[7] JS3 confirmation parser (T9)
+  PASS  new visit parses as visit_type=new, price 250, date 2026-12-08 14:40
+  PASS  follow-up parses as visit_type=followup, price 0, followup_for set
+
+[8] JS9 My bookings (T16)
+  PASS  My bookings lists 2 upcoming bookings (one message per booking)
+  PASS  cancelled 2026-12-03 booking is excluded
+  PASS  another chat's booking is excluded (T16)
+  PASS  bookings are sorted earliest first (2026-12-08 before 2026-12-09)
+  PASS  each booking has its own cancel:/edit: buttons with its own booking-id
+  PASS  no upcoming bookings returns one empty message
+
+[9] Follow-up eligibility (7 days, one free follow-up)
+  PASS  booking 3 days ago is eligible
+  PASS  booking 10 days ago is expired
+  PASS  future booking is not eligible (visit has not happened)
+  PASS  already-used follow-up blocks a second free one
+  PASS  no previous booking is not eligible
+  PASS  cancelled-only booking is not eligible
+
+44 passed, 0 failed.
+All automated workflow tests passed.
+
+Command: node simulate-v7.js
+Result: 79 passed, 0 failed (exit code 0)
+
+
+[1] Workflow structure
+  PASS  v7 has 129 nodes (102 v6 + 27 new)
+  PASS  workflow is active
+  PASS  no duplicate node names
+  PASS  no duplicate node ids
+  PASS  every Code node compiles (new Function)
+  PASS  all 102 v6 nodes byte-identical except Switch1 rules
+  PASS  Switch1 has 34 rules
+  PASS  Switch1 has 35 outputs (34 rules + fallback)
+  PASS  Switch1 rule 32 (fb:) -> Parse Feedback Callback
+  PASS  Switch1 rule 33 (plain text) -> Get feedback state
+  PASS  Switch1 fallback (extra) re-routed -> Get feedback state
+  PASS  old 32 rules still point at their v6 targets
+
+[2] Connections
+  PASS  all connection targets exist
+  PASS  all 27 new nodes present
+  PASS  every new node (except the Schedule Trigger and the Gemini sub-node) has an incoming connection
+  PASS  every new node (except terminal send nodes) has an outgoing connection
+  PASS  Is feedback comment? false branch -> Get row(s) in sheet2 (AI path kept)
+  PASS  Route Feedback Action has 5 rule outputs + fallback
+  PASS  Loop feedback bookings: done output empty, loop output -> Send feedback request
+  PASS  Send feedback request error output loops back (no silent stall)
+  PASS  Gemini feedback node wired as ai_languageModel to the sentiment agent
+
+[3] Columns, credentials, sender
+  PASS  column "feedback-sent" referenced
+  PASS  column "appointment-id" referenced
+  PASS  column "patient-name" referenced
+  PASS  column "rating" referenced
+  PASS  column "feedback-text" referenced
+  PASS  column "sentiment" referenced
+  PASS  column "created-at" referenced
+  PASS  Feedback tab referenced by name (mode "name")
+  PASS  feedback sender trigger is every 30 min
+  PASS  no second Telegram Trigger (only one webhook per bot)
+  PASS  sentiment agent reuses Gemini credential MFR2xUSHxn6Gwtbv + models/gemini-flash-latest
+  PASS  sheet doc id unchanged
+  PASS  feedback request has all 4 buttons (fb:great/ok/bad/no-show)
+  PASS  comment prompt has fb:skip button
+
+[4] Filter feedback due (now = 2026-12-07 18:00 Cairo)
+  PASS  due: ended 2h ago (14:40 -> end 15:00, ask from 16:00)
+  PASS  not yet due: ended 10 min ago (17:30 -> end 17:50, ask from 18:50)
+  PASS  too old: ended 2 days ago
+  PASS  cancelled booking (due time)
+  PASS  already asked (feedback-sent Yes)
+  PASS  already asked (feedback-sent "yes" lowercase)
+  PASS  future booking (tomorrow 09:00)
+  PASS  boundary: ended exactly 60 min ago (16:40 -> end 17:00, ask from 18:00)
+  PASS  boundary: ended 25h ago (16:00 yesterday -> ask window ended 17:00 today)
+  PASS  status case-insensitive ("CONFIRMED")
+  PASS  follow-up visit is also asked (no visit-type filter)
+  PASS  mixed rows: only the 2 due ones pass
+
+[5] Parse Feedback Callback
+  PASS  fb:great:<id> -> action=great, booking_id kept, chatId=1240497834
+  PASS  fb:ok:<id> -> action=ok, booking_id kept, chatId=1240497834
+  PASS  fb:bad:<id> -> action=bad, booking_id kept, chatId=1240497834
+  PASS  fb:no-show:<id> -> action=no-show, booking_id kept, chatId=1240497834
+  PASS  fb:skip:<id> -> action=skip, booking_id kept, chatId=1240497834
+  PASS  unknown callback -> action=unknown, empty booking_id
+
+[6] Prepare feedback row (rating -> sentiment mapping)
+  PASS  great -> sentiment Positive
+  PASS  ok -> sentiment Neutral
+  PASS  bad -> sentiment Negative
+  PASS  row carries appointment-id, patient-name, rating, empty feedback-text, created-at
+  PASS  booking not found -> empty patient-name (no wrong name)
+
+[7] Check feedback state
+  PASS  awaiting_feedback + comment -> is_feedback=true, booking_id from old_id
+  PASS  state done -> is_feedback=false
+  PASS  awaiting_feedback but no text -> is_feedback=false
+  PASS  other chat awaiting_feedback -> is_feedback=false (chat-id match required)
+  PASS  no state rows -> is_feedback=false
+  PASS  callback update (no message.text) -> is_feedback=false
+
+[8] Parse sentiment
+  PASS  "Positive" -> Positive
+  PASS  "The comment is Negative overall." -> Negative
+  PASS  "neutral" lowercase -> Neutral
+  PASS  garbage output -> Neutral default
+  PASS  parsed row keeps chat_id, booking_id, comment
+  PASS  Prepare sentiment input builds a prompt containing the comment
+
+[9] Clean copy (GitHub-safe)
+  PASS  clean copy parses as JSON with 129 nodes
+  PASS  clean copy Switch1 has 34 rules
+  PASS  clean copy connections identical to live file
+  PASS  clean copy nodes identical except HTTP URLs
+  PASS  no Telegram bot token in clean file
+  PASS  no token secret fragment in clean file
+  PASS  no Google API key in clean file
+  PASS  token placeholder appears exactly 12 times
+  PASS  live file still has the token in all 12 HTTP URLs
+
+79 passed, 0 failed.
+All v7 feedback checks passed.
