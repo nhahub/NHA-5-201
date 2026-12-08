@@ -2,7 +2,7 @@
 
 **DEPI — Digital Egypt Pioneers Initiative | Track: AI & Data Science**
 
-An n8n-based automation system for a single-doctor clinic. Patients talk to a Telegram bot to ask about the clinic and book appointments, an AI agent answers free-text questions, and scheduled workflows handle reminders. A daily financial report is a separate, planned module and is not part of the main workflow in this submission. Post-visit feedback is now part of the main workflow (v7).
+An n8n-based automation system for a single-doctor clinic. Patients talk to a Telegram bot to ask about the clinic and book appointments, an AI agent answers free-text questions, and scheduled workflows handle reminders. A daily financial report and post-visit feedback are separate modules and are not part of the presented workflow: the daily report is planned, and feedback exists only as a separate trial build.
 
 **Try the bot:** https://t.me/DrClinicDemo_bot *(works only while the n8n workflow is active)*
 
@@ -15,10 +15,10 @@ An n8n-based automation system for a single-doctor clinic. Patients talk to a Te
 | 1. Inquiries & booking | Button-driven Telegram menu for inquiries (address, fees, working hours) and booking against real Google Calendar availability. An AI agent answers free-text questions (clinic information only) | Working |
 | 2. Reminders | Sends an interactive reminder 24 hours before each appointment: Confirm / Reschedule / Cancel | Working in the main workflow |
 | 3. Daily financial report | Computes daily revenue and case count in code (not by the LLM) and emails the doctor via Gmail | Separate / planned — NOT in the main workflow |
-| 4. Patient feedback | Requests feedback after the visit; an LLM classifies it as Positive, Neutral, or Negative | Working (in main workflow, v7) |
-| 5. Booking limit | Limits each patient to at most 2 upcoming confirmed new bookings; follow-up visits and editing an existing booking are exempt | Working (in main workflow, v6) |
+| 4. Patient feedback | Requests feedback after the visit; an LLM classifies it as Positive, Neutral, or Negative | Trial build, parked — NOT in the presented workflow |
+| 5. Booking limit | Limits each patient to at most 2 upcoming confirmed new bookings; follow-up visits and editing an existing booking are exempt | Working (in the presented workflow) |
 
-**Design principle:** decisions that must be exact (availability, bookings, money) are made in code. The LLM only understands and produces language: it answers free-text questions with clinic information, and classifies feedback sentiment. It never books an appointment and never calculates a number.
+**Design principle:** decisions that must be exact (availability, bookings, money) are made in code. The LLM only understands and produces language: it answers free-text questions with clinic information. It never books an appointment and never calculates a number.
 
 ## How booking works
 
@@ -54,7 +54,9 @@ Each patient can have at most **2 upcoming confirmed new bookings** at a time. T
 
 > **Note:** the limit was verified with 22 simulated cases; it has not been live-tested yet.
 
-## Patient feedback
+## Patient feedback (trial build, parked)
+
+Patient feedback is NOT part of the presented workflow. It was built as a separate trial build, described below, and is parked for now.
 
 A Schedule Trigger runs every 30 minutes and sends a feedback request 1 hour after an appointment ends (appointment time + 20 minutes), and within 24 hours after that. It only applies to confirmed bookings that have not had feedback requested yet. The request has 4 buttons: great, ok, bad, and did not attend.
 
@@ -73,28 +75,27 @@ Plain-text messages also work for the menu: typing words such as "القايمة
 - **n8n** — workflow automation engine (including the AI Agent node)
 - **Telegram Bot API** — patient interface
 - **Google Calendar API** — availability and appointments
-- **Google Sheets API** — data store for bookings, ledger, and feedback
-- **Gmail API** — daily report delivery
-- **LLM API** — AI agent for free-text answers, and feedback sentiment classification
+- **Google Sheets API** — data store for bookings and ledger
+- **LLM API** — AI agent for free-text answers
 
 ## System requirements
 
 - An n8n instance (n8n Cloud, or self-hosted) reachable over a **public HTTPS URL**. The Telegram Trigger cannot receive messages from a plain `localhost`.
 - A Telegram account, to create a bot with `@BotFather`.
 - A Google account with Google Calendar (and later Sheets and Gmail).
-- An API key (or a reachable model) for the LLM used by the AI agent and the feedback module.
+- An API key (or a reachable model) for the LLM used by the AI agent.
 
 ## Installation and setup
 
 1. **Import the workflow.** In n8n, open Workflows, choose **Import from file**, and select the workflow JSON from the `workflows/` folder:
-   - `final_project_followup_trial_arabic_digits_always_output_mybooking_sheet_v7_feedback_clean.json`
-   - Current workflow (v7): 129 nodes, 34 Switch1 rules (v6 booking limit + v7 feedback).
+   - `smart-clinic-booking-workflow.json`
+   - Current workflow: 102 nodes, 32 Switch1 rules (booking limit included).
 2. **Create your Telegram bot.** In Telegram, message `@BotFather`, send `/newbot`, and copy the token it gives you.
 3. **Replace the token placeholder.** The copy of the workflow in this repository contains **no bot token**. Every Telegram API URL in it uses the placeholder `YOUR_TELEGRAM_BOT_TOKEN` (12 places, all in HTTP Request nodes). After import, replace the placeholder with your real bot token in n8n only — or, better, move the token into an n8n Telegram credential and switch the HTTP Request nodes to use it.
 4. **Reconnect your own credentials.** Reconnect your own Telegram, Google Sheets, Google Calendar, and Google Gemini credentials in n8n after import. The credential references in the file belong to the original n8n instance and will not work on yours.
 5. **Add the Google Calendar credential.** Create a **Google Calendar OAuth2 API** credential. On n8n Cloud use *Sign in with Google*. When self-hosting, create an OAuth client in Google Cloud Console, enable the Calendar API, add yourself as a test user, and use n8n's Redirect URL.
 6. **Create the calendar.** In Google Calendar, create a new calendar named `Clinic Bookings`, then select it in the three calendar nodes: `Get many events`, `Get many events1`, and `Create an event1`.
-7. **Prepare the Google Sheet.** The booking sheet needs the columns `visit-type`, `price`, `followup-for`, and `feedback-sent` in the booking tab, and `visit_type` and `followup_for` in the `Clinic Bookings Data` tab. The follow-up flow and the My bookings list depend on these columns. Create a new tab named `Feedback` with the headers `appointment-id`, `patient-name`, `rating`, `feedback-text`, `sentiment`, `created-at`. After import, refresh the new Sheets nodes so they point at the right tabs.
+7. **Prepare the Google Sheet.** The booking sheet needs the columns `visit-type`, `price`, `followup-for` in the booking tab, and `visit_type` and `followup_for` in the `Clinic Bookings Data` tab. The follow-up flow and the My bookings list depend on these columns. After import, refresh the new Sheets nodes so they point at the right tabs.
 8. **Set up the AI agent.** Add a credential for your chat model, connect it to the AI Agent node, and set the memory session ID to the patient's `chat_id`. Paste the clinic information (address, fees, working hours) and the restrictions (clinic information only, no booking, no medical advice) into the agent's system prompt.
 9. **Activate the workflow** with the Publish button. Conversation state is only saved while the workflow is active, so test with the published workflow, not with *Execute workflow*.
 

@@ -4,14 +4,13 @@ Automated tests for the token-free workflow builds:
 
 - `final_project_followup_trial_arabic_digits_always_output_mybooking_sheet_v5_clean.json`
   (95 nodes, Switch1 32 rules) — tested by `run-tests.js`
-- `final_project_followup_trial_arabic_digits_always_output_mybooking_sheet_v7_feedback_clean.json`
-  (129 nodes, Switch1 34 rules) — tested by `simulate-v7.js`
+- the trial feedback build (129 nodes, Switch1 34 rules) — tested by `simulate-feedback.js`
 
 ## Run
 
 ```bash
 node run-tests.js
-node simulate-v7.js
+node simulate-feedback.js
 ```
 
 No dependencies, no network, no Telegram account, no Google account
@@ -28,19 +27,19 @@ any failure exits non-zero.
 | `run-tests.js` §8 | JS9 My bookings, run as-is from the workflow: two upcoming bookings as two messages, cancelled and other-chat rows excluded, sorted earliest first, per-booking cancel/edit buttons |
 | `run-tests.js` §9 | Follow-up eligibility, run as-is from the workflow: eligible within 7 days, expired after 7 days, future booking not eligible, already-used follow-up blocked, no previous booking, cancelled-only booking |
 | `test-data.json` | Sample sheet rows and messages used by the tests. The chat id and phone are the team leader's own test identifiers, already published in the Testing & QA Report. No real patient data. |
-| `simulate-v7.js` | v7 feedback workflow structure (129 nodes = 102 v6 nodes byte-identical except Switch1 rules, 27 new nodes, all connections valid, Switch1 34 rules / 35 outputs), columns and credentials (feedback-sent, Feedback tab, 30-minute Schedule Trigger, one Telegram Trigger only, Gemini credential and model reused), and the clean copy (129 nodes, connections identical, placeholder exactly 12 times, no token, no Google API key) |
-| `simulate-v7.js` §4 | Filter feedback due, run as-is from the workflow with now fixed at 2026-12-07 18:00 Cairo: due 2 hours after the appointment ends, not yet due, too old (25 hours), cancelled, already asked (Yes / yes), future booking, both 60-minute and 24-hour boundaries, case-insensitive status, follow-up visits also asked, mixed rows |
-| `simulate-v7.js` §5 | Parse Feedback Callback: all five `fb:` actions (great / ok / bad / no-show / skip) keep the booking id and chat id; unknown callback gives action `unknown` |
-| `simulate-v7.js` §6 | Prepare feedback row: rating to sentiment mapping (great → Positive, ok → Neutral, bad → Negative), row carries appointment-id, patient-name, rating, empty feedback-text and created-at; unknown booking gives an empty patient name |
-| `simulate-v7.js` §7 | Check feedback state: comment only counts while the state is `awaiting_feedback` for the same chat id; state `done`, missing text, other chat, no state rows, and callback updates all give `is_feedback=false` |
-| `simulate-v7.js` §8 | Parse sentiment: Positive / Negative / lowercase neutral / garbage output (defaults to Neutral), parsed row keeps chat id, booking id and comment; Prepare sentiment input builds a prompt containing the comment |
+| `simulate-feedback.js` | Trial feedback build structure (129 nodes, 27 new nodes on top of the 102-node presented workflow, all connections valid, Switch1 34 rules / 35 outputs), columns and credentials (feedback-sent, Feedback tab, 30-minute Schedule Trigger, one Telegram Trigger only, Gemini credential and model reused), and the clean copy (129 nodes, connections identical, placeholder exactly 12 times, no token, no Google API key) |
+| `simulate-feedback.js` §4 | Filter feedback due, run as-is from the workflow with now fixed at 2026-12-07 18:00 Cairo: due 2 hours after the appointment ends, not yet due, too old (25 hours), cancelled, already asked (Yes / yes), future booking, both 60-minute and 24-hour boundaries, case-insensitive status, follow-up visits also asked, mixed rows |
+| `simulate-feedback.js` §5 | Parse Feedback Callback: all five `fb:` actions (great / ok / bad / no-show / skip) keep the booking id and chat id; unknown callback gives action `unknown` |
+| `simulate-feedback.js` §6 | Prepare feedback row: rating to sentiment mapping (great → Positive, ok → Neutral, bad → Negative), row carries appointment-id, patient-name, rating, empty feedback-text and created-at; unknown booking gives an empty patient name |
+| `simulate-feedback.js` §7 | Check feedback state: comment only counts while the state is `awaiting_feedback` for the same chat id; state `done`, missing text, other chat, no state rows, and callback updates all give `is_feedback=false` |
+| `simulate-feedback.js` §8 | Parse sentiment: Positive / Negative / lowercase neutral / garbage output (defaults to Neutral), parsed row keeps chat id, booking id and comment; Prepare sentiment input builds a prompt containing the comment |
 
-### How `simulate-v7.js` handles the bot token
+### How `simulate-feedback.js` handles the bot token
 
-The live v7 workflow file keeps the Telegram bot token in its 12 HTTP
-Request URLs (the team's choice for the live build). `simulate-v7.js`
+The live trial-build workflow file keeps the Telegram bot token in its 12 HTTP
+Request URLs (the team's choice for the live build). `simulate-feedback.js`
 never writes that token in its own code: it reads the token from the
-live v7 file at runtime and uses it only to compare the live file
+live trial-build file at runtime and uses it only to compare the live file
 against the clean copy and to confirm the live file still has it in
 all 12 URLs. Every one of those checks fails (not passes) if no token
 is found. The file itself contains no token and no Google API key, so
@@ -54,7 +53,7 @@ described here. Test logic is unchanged.
 Run on 7 December 2026:
 
 - `node run-tests.js` — **44 passed, 0 failed.**
-- `node simulate-v7.js` — **79 passed, 0 failed.**
+- `node simulate-feedback.js` — **79 passed, 0 failed.**
 
 Full output of both runs is in `last-run.txt`.
 
@@ -64,7 +63,7 @@ Live Telegram tests, the reminder de-duplication check, Gemini
 availability, and the daily-report module are not covered here — they
 need a live bot, a live calendar/sheet, or a module that is not in
 either workflow. The feedback module is covered by simulation in
-`simulate-v7.js`, but its live Telegram test (a real feedback request
+`simulate-feedback.js`, but its live Telegram test (a real feedback request
 arriving one hour after a real appointment, and a real rating tap)
 still needs a live bot. They keep the honest statuses in
 `testing-and-qa-report.pdf` (T3, T8, T10 partial, T11, T12, T13, T14,
@@ -75,6 +74,6 @@ T15). Nothing in this folder upgrades those statuses.
 1. Export the new workflow from n8n, strip the token the same way
    (replace it with `YOUR_TELEGRAM_BOT_TOKEN` in all 12 places),
    and save it as the `*_clean.json` file next to this folder.
-2. Run `node run-tests.js` and `node simulate-v7.js` again.
+2. Run `node run-tests.js` and `node simulate-feedback.js` again.
 3. If a test fails, fix the workflow — do not weaken the test to
    make it pass — and note the change in the Testing & QA Report.

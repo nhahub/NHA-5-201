@@ -1,26 +1,26 @@
-# Project DEPI — workflow (clean copy for GitHub)
+# Smart Clinic AI Assistant — workflow (clean copy for GitHub)
 
-File: `final_project_followup_trial_arabic_digits_always_output_mybooking_sheet_v7_feedback_clean.json`
+File: `smart-clinic-booking-workflow.json`
 
-This is the latest workflow version (v7): v6 booking limit plus the
-post-visit feedback flow, on top of the follow-up flow, Arabic-digit
-routing, always-output fix, sheet-based "My booking" with one message per
-booking, and plain-text menu/book rules. 129 nodes, 34 Switch1 rules
-(v6: 102 nodes, 32 rules; v7 adds 27 nodes).
+This is the presented workflow: follow-up flow, Arabic-digit routing,
+always-output fix, sheet-based "My booking" with one message per
+booking, plain-text menu/book rules, and the booking limit.
+102 nodes, 32 Switch1 rules.
 
-## Booking limit (v6)
+## Booking limit
 
 Each patient can have at most 2 upcoming confirmed new bookings at a
 time. Follow-up visits and editing an existing booking are exempt. A
 booking whose date and time have passed frees its slot immediately.
 Verified with 22 simulated cases; not live-tested yet.
 
-## Feedback (v7)
+## Feedback — separate trial build, not in this file
 
-A Schedule Trigger runs every 30 minutes and sends a feedback request
-1 hour after an appointment ends, within 24 hours after that. Verified
-with 79 simulated checks; not live-tested yet. See the setup steps
-below for the sheet changes the feedback flow needs.
+A post-visit feedback flow was built as a separate trial build
+(request 1 hour after an appointment ends, 4-button rating, optional
+comment, Gemini sentiment classification; verified with 79 simulated
+checks, not live-tested). It is NOT part of the presented workflow
+and is not included in this file.
 
 ## What was cleaned
 
@@ -42,15 +42,12 @@ below for the sheet changes the feedback flow needs.
 4. The Google Sheet needs the columns `visit-type`, `price`,
    `followup-for` in the booking tab and `visit_type`, `followup_for`
    in the state tab.
-5. Add a `feedback-sent` column to the booking tab.
-6. Create a new tab named `Feedback` with the headers `appointment-id`,
-   `patient-name`, `rating`, `feedback-text`, `sentiment`, `created-at`.
-7. After import, refresh the new Sheets nodes so they point at the
+5. After import, refresh the Sheets nodes so they point at the
    right tabs.
-8. Save, publish, and test with your own Telegram account first.
+6. Save, publish, and test with your own Telegram account first.
 
 ## Do NOT upload the original file
 
-The original v7 file still contains the real bot token. Never push it to
+The original workflow file still contains the real bot token. Never push it to
 a public repository. Only this clean copy goes to GitHub, under
 `workflows/`.
