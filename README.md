@@ -2,7 +2,7 @@
 
 **DEPI — Digital Egypt Pioneers Initiative | Track: AI & Data Science**
 
-An n8n-based automation system for a single-doctor clinic. Patients talk to a Telegram bot to ask about the clinic and book appointments, an AI agent answers free-text questions, and scheduled workflows handle reminders. A daily financial report and post-visit feedback are separate modules and are not part of the presented workflow: the daily report is planned, and feedback exists only as a separate trial build.
+An n8n-based automation system for a single-doctor clinic. Patients talk to a Telegram bot to ask about the clinic and book appointments, an AI agent answers free-text questions, and scheduled workflows handle reminders.
 
 **Try the bot:** https://t.me/DrClinicDemo_bot *(works only while the n8n workflow is active)*
 
@@ -14,9 +14,7 @@ An n8n-based automation system for a single-doctor clinic. Patients talk to a Te
 |---|---|---|
 | 1. Inquiries & booking | Button-driven Telegram menu for inquiries (address, fees, working hours) and booking against real Google Calendar availability. An AI agent answers free-text questions (clinic information only) | Working |
 | 2. Reminders | Sends an interactive reminder 24 hours before each appointment: Confirm / Reschedule / Cancel | Working in the main workflow |
-| 3. Daily financial report | Computes daily revenue and case count in code (not by the LLM) and emails the doctor via Gmail | Separate / planned — NOT in the main workflow |
-| 4. Patient feedback | Requests feedback after the visit; an LLM classifies it as Positive, Neutral, or Negative | Trial build, parked — NOT in the presented workflow |
-| 5. Booking limit | Limits each patient to at most 2 upcoming confirmed new bookings; follow-up visits and editing an existing booking are exempt | Working (in the presented workflow) |
+| 3. Booking limit | Limits each patient to at most 2 upcoming confirmed new bookings; follow-up visits and editing an existing booking are exempt | Working (in the presented workflow) |
 
 **Design principle:** decisions that must be exact (availability, bookings, money) are made in code. The LLM only understands and produces language: it answers free-text questions with clinic information. It never books an appointment and never calculates a number.
 
@@ -54,16 +52,6 @@ Each patient can have at most **2 upcoming confirmed new bookings** at a time. T
 
 > **Note:** the limit was verified with 22 simulated cases; it has not been live-tested yet.
 
-## Patient feedback (trial build, parked)
-
-Patient feedback is NOT part of the presented workflow. It was built as a separate trial build, described below, and is parked for now.
-
-A Schedule Trigger runs every 30 minutes and sends a feedback request 1 hour after an appointment ends (appointment time + 20 minutes), and within 24 hours after that. It only applies to confirmed bookings that have not had feedback requested yet. The request has 4 buttons: great, ok, bad, and did not attend.
-
-Tapping a rating saves a row in the **Feedback** tab (appointment-id, patient-name, rating, feedback-text empty, sentiment from the rating: great → Positive, ok → Neutral, bad → Negative, created-at), then asks for an optional comment with a **Skip** button. A comment is classified by Gemini (`models/gemini-flash-latest`) as Positive, Neutral, or Negative and updates the row. **Skip** ends the flow with a thank-you message. **Did not attend** marks the booking row `attendance-confirmed` as No-show and `feedback-sent` as Yes, and does not create a Feedback row.
-
-> **Note:** feedback was verified with 79 simulated checks; it has not been live-tested yet.
-
 ## Free-text questions (AI agent)
 
 Messages that are not a button press, not a command, and not part of an active booking step go to an AI agent. It answers from clinic information only, has no booking tools, gives no medical advice, and points the patient to `/start` to book. If the AI service is unavailable, the bot falls back to the menu.
@@ -82,7 +70,7 @@ Plain-text messages also work for the menu: typing words such as "القايمة
 
 - An n8n instance (n8n Cloud, or self-hosted) reachable over a **public HTTPS URL**. The Telegram Trigger cannot receive messages from a plain `localhost`.
 - A Telegram account, to create a bot with `@BotFather`.
-- A Google account with Google Calendar (and later Sheets and Gmail).
+- A Google account with Google Calendar (and later Sheets).
 - An API key (or a reachable model) for the LLM used by the AI agent.
 
 ## Installation and setup
